@@ -19,7 +19,7 @@ if ($LASTEXITCODE -eq 0) {
 
 $StartAt = (Get-Date).Date.AddHours((Get-Date).Hour + 1)
 $StartTime = $StartAt.ToString("HH:mm")
-$TaskCommand = "\`"$PowerShell\`" -NoProfile -ExecutionPolicy Bypass -File \`"$RunnerScript\`""
+$TaskCommand = '"' + $PowerShell + '" -NoProfile -ExecutionPolicy Bypass -File "' + $RunnerScript + '"'
 
 & schtasks.exe /Create /TN $TaskName /TR $TaskCommand /SC HOURLY /MO 1 /ST $StartTime /IT /RL LIMITED
 if ($LASTEXITCODE -ne 0) {
