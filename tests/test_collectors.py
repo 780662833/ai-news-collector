@@ -4,8 +4,12 @@ import httpx
 
 from collectors.adapters import (
     DEFAULT_SOURCES,
+    GITHUB_SEARCH_URL,
+    GOOGLE_NEWS_URL,
     SourceBatch,
     SourceDefinition,
+    fetch_github_repositories,
+    fetch_google_news,
     fetch_hacker_news,
 )
 from collectors.runner import run_collection
@@ -81,6 +85,48 @@ def test_hacker_news_fetches_and_normalizes_stories():
     assert len(batch.items) == 1
     assert batch.items[0].title == "New AI system"
     assert batch.items[0].url == "https://example.com/story"
+
+
+
+def test_google_news_rss_adapter_normalizes_entries():
+    rss = b"""<?xml version="1.0"?>
+    <rss version="2.0"><channel><title>Google News</title>
+    <item><title>AI RSS story</title>
+    <link>https://example.com/rss-story</link>
+    <pubDate>Sat, 12 Dec 2026 10:00:00 GMT</pubDate>
+    <description>Short summary</description></item>
+    </channel></rss>"""
+    client = FakeClient({GOOGLE_NEWS_URL: FakeResponse(content=rss)})
+
+    batch = fetch_google_news(client)
+
+    assert batch.fetched_count == 1
+    assert batch.rejected_count == 0
+    assert batch.items[0].title == "AI RSS story"
+    assert batch.items[0].source == "Google News"
+
+
+def test_github_adapter_returns_normalized_items_and_snapshot_payloads():
+    repository = {
+        "id": 123,
+        "full_name": "example/agent",
+        "html_url": "https://github.com/example/agent",
+        "description": "agent framework",
+        "language": "Python",
+        "stargazers_count": 5,
+        "forks_count": 2,
+        "open_issues_count": 1,
+    }
+    client = FakeClient({
+        GITHUB_SEARCH_URL: FakeResponse({"items": [repository]})
+    })
+
+    batch = fetch_github_repositories(client)
+
+    assert batch.fetched_count == 1
+    assert batch.rejected_count == 0
+    assert batch.items[0].title == "example/agent"
+    assert batch.github_repositories == [repository]
 
 
 def test_runner_saves_news_and_updates_success_log(tmp_path):
