@@ -1,5 +1,5 @@
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -72,6 +72,35 @@ def test_save_news_first_insert(db_conn):
     assert len(rows) == 1
     assert rows[0]["title"] == "AI agent update"
     assert rows[0]["source"] == "example"
+
+
+def test_save_news_normalizes_timestamps_to_utc(db_conn):
+    source_timezone = timezone(timedelta(hours=8))
+    collected_at = datetime(2026, 12, 12, 18, 0, tzinfo=source_timezone)
+    published_at = datetime(2026, 12, 12, 17, 30, tzinfo=source_timezone)
+    item = NewsItem(
+        title="Timezone test",
+        url="https://example.com/timezone",
+        source="example",
+        source_type=SourceType.MEDIA,
+        content_type=ContentType.NEWS,
+        published_at=published_at,
+        collected_at=collected_at,
+    )
+
+    with transaction(db_conn):
+        save_news(db_conn, item)
+
+    row = db_conn.execute(
+        "SELECT published_at, collected_at, first_seen_at, last_seen_at FROM news"
+    ).fetchone()
+
+    expected_collected = "2026-12-12T10:00:00+00:00"
+    expected_published = "2026-12-12T09:30:00+00:00"
+    assert row["published_at"] == expected_published
+    assert row["collected_at"] == expected_collected
+    assert row["first_seen_at"] == expected_collected
+    assert row["last_seen_at"] == expected_collected
 
 
 def test_save_news_duplicate_does_not_insert(db_conn):
