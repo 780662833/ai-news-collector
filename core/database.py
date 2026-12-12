@@ -155,7 +155,12 @@ def save_news(conn: sqlite3.Connection, item) -> bool:
     调用方负责提供事务。
     """
     data = item.to_dict()
-    now = data["collected_at"]
+    now = timestamp_text(item.collected_at)
+    published_at = (
+        timestamp_text(item.published_at)
+        if item.published_at is not None
+        else None
+    )
 
     cursor = conn.execute(
         """
@@ -173,7 +178,7 @@ def save_news(conn: sqlite3.Connection, item) -> bool:
             data["source"],
             data["source_type"],
             data["content_type"],
-            data["published_at"],
+            published_at,
             now,
             data["summary"],
             data["language"],
