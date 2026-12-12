@@ -16,7 +16,7 @@ from core.database import (
     save_news,
     transaction,
 )
-from collectors.adapters import DEFAULT_SOURCES, SourceDefinition
+from collectors.adapters import DEFAULT_SOURCES, TIMEOUT, SourceDefinition
 
 
 @dataclass
@@ -139,7 +139,7 @@ def run_collection(
             results = _run_sources(conn, client, sources, run_id)
         else:
             with httpx.Client(
-                timeout=25,
+                timeout=TIMEOUT,
                 headers={"User-Agent": "AI-News-Collector/0.1 (local research project)"},
                 follow_redirects=True,
             ) as http_client:
